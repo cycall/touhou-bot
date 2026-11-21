@@ -1,0 +1,49 @@
+{
+  "web": {
+    "host": "127.0.0.1",
+    "port": 3200
+  },
+  "snowluma": {
+    "home": "C:\\SnowLuma",
+    "uin": ""
+  },
+  "llm": {
+    "provider": "openai",
+    "baseUrl": "https://api.deepseek.com",
+    "apiKey": "",
+    "model": "deepseek-chat",
+    "temperature": 1.1,
+    "maxTokens": 900,
+    "timeoutMs": 60000,
+    "retries": 1
+  },
+  "chat": {
+    "maxRounds": 15,
+    "maxChars": 24000,
+    "maxReplyChars": 300,
+    "replyDelayMinMs": 1200,
+    "replyDelayMaxMs": 2000,
+    "replyMsPerChar": 12,
+    "replyDelayCapMs": 6000
+  },
+  "access": {
+    "ownerQQ": 0,
+    "allowPrivate": [],
+    "replyToUnknown": false
+  },
+  "proactive": {
+    "enabled": false,
+    "tickMs": 300000,
+    "probability": 0.35
+  },
+  "vision": {
+    "provider": "none",
+    "baseUrl": "",
+    "apiKey": "",
+    "model": "",
+    "maxImages": 2,
+    "maxBytes": 8388608,
+    "timeoutMs": 15000,
+    "allowPrivate": false
+  }
+}

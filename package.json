@@ -1,0 +1,14 @@
+{
+  "name": "touhou-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "东方角色扮演 QQ 私聊机器人（连 SnowLuma 的 OneBot，不依赖第三方包）",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/"
+  }
+}

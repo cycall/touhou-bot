@@ -1,0 +1,1051 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>东方角色机 · 后台</title>
+<style>
+  :root {
+    --bg: #fff8fa;
+    --bg2: #fdeef3;
+    --panel: #ffffff;
+    --line: #f4dbe4;
+    --line-strong: #edc4d4;
+    --text: #43303a;
+    --dim: #a4869298;
+    --dim-solid: #9c7f8c;
+    --rose: #d4527b;
+    --rose-deep: #b83f66;
+    --rose-soft: #fff0f5;
+    --rose-line: #f8c9d9;
+    --green: #4b8a68;
+    --red: #c2455a;
+    --amber: #b07a1e;
+    --shadow: 0 6px 24px rgba(201, 79, 122, .07);
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; color: var(--text);
+    font: 14px/1.7 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 420px at 88% -8%, #ffe3ee 0%, rgba(255,227,238,0) 62%),
+      radial-gradient(760px 380px at 2% 0%, #fff1f6 0%, rgba(255,241,246,0) 58%),
+      linear-gradient(180deg, #fff9fb 0%, #fdf7f9 46%, #fffdfe 100%);
+    background-attachment: fixed;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 26px; border-bottom: 1px solid var(--line);
+    background: rgba(255, 252, 253, .82); backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header h1 {
+    font-family: var(--serif); font-size: 17px; margin: 0; font-weight: 600;
+    letter-spacing: 2px; color: #5a3b48;
+  }
+  header h1 span { color: var(--rose); font-size: 13px; letter-spacing: 1px; }
+  header h1 .bloom { margin-right: 8px; font-size: 15px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+  .chip {
+    font-size: 12px; padding: 4px 13px; border-radius: 999px;
+    border: 1px solid var(--line); background: #fff; color: var(--dim-solid);
+    box-shadow: 0 1px 3px rgba(201, 79, 122, .04);
+  }
+  .chip b { color: #5f4450; font-weight: 600; }
+  .chip.on { border-color: #cbe7d6; background: #f4fbf7; color: var(--green); }
+  .chip.off { border-color: #f6d2da; background: #fff6f8; color: var(--red); }
+  nav.tabs {
+    display: flex; gap: 6px; padding: 10px 22px; border-bottom: 1px solid var(--line);
+    background: rgba(255, 253, 254, .7); position: sticky; top: 61px; z-index: 4;
+  }
+  nav.tabs button {
+    background: none; border: 1px solid transparent; color: var(--dim-solid);
+    padding: 6px 16px; cursor: pointer; font-size: 13px; border-radius: 999px;
+    font-family: var(--serif); letter-spacing: 1px; transition: all .16s ease;
+  }
+  nav.tabs button:hover { color: var(--rose-deep); background: var(--rose-soft); }
+  nav.tabs button.active {
+    color: #fff; background: linear-gradient(135deg, #e57a9c, #d4527b);
+    border-color: #d4527b; box-shadow: 0 3px 12px rgba(212, 82, 123, .25);
+  }
+  main { padding: 20px 26px 40px; max-width: 1560px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  #tab-chars.active { display: grid; grid-template-columns: 220px minmax(340px, 1fr) minmax(300px, 1.05fr); gap: 16px; }
+  #tab-people.active { display: grid; grid-template-columns: 240px minmax(360px, 1fr) minmax(300px, 1fr); gap: 16px; }
+  .col {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .col h3 {
+    margin: 0 0 12px; font-size: 13px; color: var(--rose-deep); font-weight: 600;
+    letter-spacing: 1.5px; font-family: var(--serif);
+  }
+  button.btn {
+    background: #fff; color: #6b4a58; border: 1px solid var(--line-strong);
+    border-radius: 9px; padding: 7px 14px; cursor: pointer; font-size: 13px;
+    transition: all .15s ease;
+  }
+  button.btn:hover { border-color: #e28fb0; color: var(--rose-deep); box-shadow: 0 2px 8px rgba(212, 82, 123, .12); }
+  button.btn.primary {
+    background: linear-gradient(135deg, #e57a9c, #d4527b); color: #fff; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(212, 82, 123, .22);
+  }
+  button.btn.primary:hover { box-shadow: 0 4px 16px rgba(212, 82, 123, .32); color: #fff; }
+  button.btn.danger { color: var(--red); border-color: #f3cdd6; background: #fff8f9; }
+  .char-item {
+    padding: 10px 12px; border-radius: 11px; cursor: pointer; border: 1px solid transparent;
+    display: flex; align-items: center; gap: 8px; font-size: 13px; transition: background .15s;
+  }
+  .char-item:hover { background: var(--rose-soft); }
+  .char-item.active { background: #fff2f7; border-color: var(--rose-line); }
+  .char-item .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #f0d3de; flex: 0 0 auto;
+    transition: background .15s;
+  }
+  .char-item.active .dot { background: var(--rose); box-shadow: 0 0 0 3px rgba(212, 82, 123, .13); }
+  .char-item .tag { margin-left: auto; font-size: 10px; color: var(--rose); letter-spacing: 1px; }
+  label.f { display: block; margin: 12px 0 5px; font-size: 12px; color: var(--dim-solid); letter-spacing: .5px; }
+  input[type=text], input[type=number], input[type=time], input[type=password], textarea, select {
+    width: 100%; background: #fffdfe; color: var(--text); border: 1px solid var(--line-strong);
+    border-radius: 9px; padding: 9px 11px; font: inherit; font-size: 13px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { resize: vertical; min-height: 76px; line-height: 1.75; }
+  input:focus, textarea:focus, select:focus {
+    outline: 0; border-color: #e28fb0; box-shadow: 0 0 0 3px rgba(212, 82, 123, .1);
+  }
+  details {
+    border: 1px solid var(--line); border-radius: 12px; margin: 12px 0;
+    background: #fffafc; overflow: hidden;
+  }
+  details > summary {
+    cursor: pointer; padding: 10px 14px; font-size: 12px; color: #8f6d7c;
+    user-select: none; letter-spacing: .5px; font-family: var(--serif);
+  }
+  details[open] > summary { border-bottom: 1px solid var(--line); color: var(--rose-deep); background: #fff6f9; }
+  details .body { padding: 6px 14px 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .listrow { display: flex; gap: 7px; margin-bottom: 7px; align-items: flex-start; }
+  .listrow textarea { min-height: 52px; }
+  .listrow .x { flex: 0 0 auto; padding: 5px 10px; line-height: 1; }
+  .sub { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  pre.prompt {
+    white-space: pre-wrap; word-break: break-word; background: #fffbfc;
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    font-size: 12px; line-height: 1.85; color: #6a4c58; margin: 0;
+    max-height: 63vh; overflow: auto;
+    font-family: "Cascadia Mono", "Consolas", "Noto Sans Mono CJK SC", monospace;
+  }
+  .hint { font-size: 11.5px; color: var(--dim-solid); margin-top: 8px; line-height: 1.7; }
+  .msg {
+    padding: 10px 14px; border-radius: 14px; margin-bottom: 9px; max-width: 78%;
+    white-space: pre-wrap; word-break: break-word; font-size: 13.5px;
+  }
+  .msg.user { background: #ffe6ee; border: 1px solid #f9d5e1; border-bottom-left-radius: 5px; }
+  .msg.assistant { background: #fff; border: 1px solid var(--line); margin-left: auto; border-bottom-right-radius: 5px; }
+  .msg .meta { font-size: 10px; color: #b795a2; margin-bottom: 3px; letter-spacing: 1px; }
+  #log {
+    font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11px;
+    line-height: 1.8; color: #9a7c89; max-height: 280px; overflow: auto;
+  }
+  #log div { border-bottom: 1px dotted #f3e2e9; padding: 3px 0; }
+  #log .t { color: #c3a7b2; margin-right: 7px; }
+  .sessions { display: flex; flex-direction: column; gap: 4px; }
+  .sess {
+    padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    display: flex; gap: 8px; border: 1px solid transparent;
+  }
+  .sess:hover { background: var(--rose-soft); }
+  .sess.active { background: #fff2f7; border-color: var(--rose-line); }
+  .sess .n { color: #bb9aa7; margin-left: auto; font-size: 11px; }
+  .grid2 { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  .people-item { padding: 10px 12px; border-radius: 11px; cursor: pointer; border: 1px solid transparent; font-size: 13px; }
+  .people-item:hover { background: var(--rose-soft); }
+  .people-item.active { background: #fff2f7; border-color: var(--rose-line); }
+  .people-item .qq { display: block; font-size: 11px; color: #bb9aa7; margin-top: 2px; }
+  .empty { color: var(--dim-solid); font-size: 12px; padding: 8px 2px; }
+  @media (max-width: 1240px) {
+    #tab-chars.active, #tab-people.active { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+    nav.tabs { top: 0; position: static; }
+  }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: #fff; border: 1px solid var(--rose-line); color: #6b4a58;
+    padding: 10px 22px; border-radius: 999px; font-size: 13px; opacity: 0;
+    box-shadow: 0 8px 30px rgba(201, 79, 122, .16); transition: all .22s ease;
+    pointer-events: none; z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="bloom">🌸</span>东方角色机 <span>· QQ 私聊</span></h1>
+  <div class="chips">
+    <span class="chip" id="chip-conn">连接 <b>—</b></span>
+    <span class="chip" id="chip-account">账号 <b>—</b></span>
+    <span class="chip" id="chip-char">角色 <b>—</b></span>
+    <button class="btn" id="btn-takeover">接管</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="chars" class="active">角色</button>
+  <button data-tab="people">人物</button>
+  <button data-tab="play">试玩台</button>
+  <button data-tab="logs">记录</button>
+  <button data-tab="config">设置</button>
+</nav>
+
+<main>
+  <!-- ============ 角色 ============ -->
+  <section id="tab-chars" class="tab active">
+    <div class="col">
+      <h3>角色列表</h3>
+      <button class="btn primary" id="btn-new" style="width:100%;margin-bottom:12px">＋ 新角色</button>
+      <div id="char-list"></div>
+      <div class="hint">切角色最快的方式：在 QQ 里发 <b>!1</b> <b>!2</b>，或者角色卡里设的快捷词 <b>!lm</b>。</div>
+    </div>
+
+    <div class="col">
+      <h3>人设</h3>
+      <div id="form">
+        <div class="row2">
+          <div>
+            <label class="f">名字</label>
+            <input type="text" id="f-name" placeholder="博丽灵梦">
+          </div>
+          <div>
+            <label class="f">快捷词（QQ 里 !lm 就能切过来）</label>
+            <input type="text" id="f-shortcut" placeholder="lm">
+          </div>
+        </div>
+        <label class="f">别名（逗号分隔，!role 时也能用）</label>
+        <input type="text" id="f-aliases" placeholder="灵梦, reimu, 红白">
+        <label class="f">第一句话（!reset 之后她会说这句）</label>
+        <input type="text" id="f-greeting" placeholder="……又是你啊。">
+
+        <label class="f">人设（这是核心，写她是谁、怎么想事、怎么说话）</label>
+        <textarea id="f-persona" rows="9" placeholder="你是博丽神社的巫女……"></textarea>
+
+        <label class="f">她默认把对面当成谁（没有单独的人物档案时用这句）</label>
+        <textarea id="f-peerDefault" rows="3" placeholder="一个偶尔来神社的普通人类，不算陌生人，也谈不上熟。"></textarea>
+        <div class="hint">想单独设定某个人（比如你自己），去「人物」页按 QQ 号建档案，会覆盖这里的默认。</div>
+
+        <details open>
+          <summary>说话方式</summary>
+          <div class="body">
+            <div class="row2">
+              <div>
+                <label class="f">每次最多几句</label>
+                <input type="number" id="f-maxSentences" min="1" max="10" value="2">
+              </div>
+              <div>
+                <label class="f">emoji 密度</label>
+                <select id="f-emoji">
+                  <option value="none">不用</option>
+                  <option value="sparse">偶尔</option>
+                  <option value="normal">正常</option>
+                </select>
+              </div>
+            </div>
+            <label class="f">绝对不要（一行一条）</label>
+            <textarea id="f-taboos" rows="3" placeholder="不要用括号写动作"></textarea>
+          </div>
+        </details>
+
+        <details>
+          <summary>对幻想乡其他人的态度</summary>
+          <div class="body">
+            <div id="rows-relations"></div>
+            <button class="btn" data-add="relations">＋ 加一条</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>示例对话（最省事的调参手段）</summary>
+          <div class="body">
+            <div id="rows-examples"></div>
+            <button class="btn" data-add="examples">＋ 加一组</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>主动搭话</summary>
+          <div class="body">
+            <label style="display:flex;gap:8px;align-items:center;margin:6px 0">
+              <input type="checkbox" id="f-proactive-enabled" style="width:auto">
+              <span>允许她主动找你（还要在设置里开总开关）</span>
+            </label>
+            <div class="row3">
+              <div>
+                <label class="f">从</label>
+                <input type="time" id="f-windowStart" value="10:00">
+              </div>
+              <div>
+                <label class="f">到</label>
+                <input type="time" id="f-windowEnd" value="22:00">
+              </div>
+              <div>
+                <label class="f">每天最多几次</label>
+                <input type="number" id="f-perDay" min="0" max="10" value="2">
+              </div>
+            </div>
+            <label class="f">安静多久才可能开口（分钟）</label>
+            <input type="number" id="f-minIdleMinutes" min="1" value="90">
+            <label class="f">可以聊的方向（一行一条，随机取一条给她提示）</label>
+            <textarea id="f-topics" rows="3"></textarea>
+          </div>
+        </details>
+
+        <details>
+          <summary>模型参数</summary>
+          <div class="body">
+            <label class="f">温度（越高越放飞，1.0–1.2 比较像人）</label>
+            <input type="number" id="f-temperature" step="0.05" min="0" max="2" value="1.1">
+          </div>
+        </details>
+
+        <div class="sub" style="margin-top:16px">
+          <button class="btn primary" id="btn-save">保存</button>
+          <button class="btn" id="btn-activate">设为当前</button>
+          <button class="btn danger" id="btn-delete">删除</button>
+        </div>
+        <div class="hint" id="form-hint"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>拼出来的 system prompt（实时）</h3>
+      <pre class="prompt" id="preview">（选中一个角色）</pre>
+      <div class="hint">这就是每轮真正发给模型的开头。改左边任何一个字，这里马上跟着变。</div>
+    </div>
+  </section>
+
+  <!-- ============ 人物 ============ -->
+  <section id="tab-people" class="tab">
+    <div class="col">
+      <h3>人物档案</h3>
+      <button class="btn primary" id="btn-new-person" style="width:100%;margin-bottom:12px">＋ 新人物</button>
+      <div id="people-list"></div>
+      <div class="hint">按 QQ 号记。她遇到这个号时，会知道「这是谁、该怎么对他」，覆盖角色里的默认设定。</div>
+    </div>
+
+    <div class="col">
+      <h3>这个人在她眼里是谁</h3>
+      <label class="f">QQ 号</label>
+      <input type="text" id="p-qq" placeholder="123456789">
+      <label class="f">她怎么叫你（称呼）</label>
+      <input type="text" id="p-name" placeholder="小明 / 老板 / 那位客人">
+      <label class="f">你在这个世界里是谁（身份提示词）</label>
+      <textarea id="p-identity" rows="4" placeholder="你是她默许的老朋友，只有你能在非营业时间上神社。她知道你怕冷，还记得你上次带来的酒。"></textarea>
+      <label class="f">她对你的态度（提示词）</label>
+      <textarea id="p-attitude" rows="3" placeholder="比对普通人耐心一点，会主动留茶，但嘴上不承认。"></textarea>
+      <label class="f">备注（只给自己看，不进提示词）</label>
+      <input type="text" id="p-note" placeholder="我的主号">
+      <div class="sub" style="margin-top:16px">
+        <button class="btn primary" id="btn-save-person">保存</button>
+        <button class="btn" id="btn-apply-person">设为当前角色的人设预览</button>
+        <button class="btn danger" id="btn-delete-person">删除</button>
+      </div>
+      <div class="hint" id="person-hint"></div>
+    </div>
+
+    <div class="col">
+      <h3>她看到的是（当前角色 + 这个人）</h3>
+      <pre class="prompt" id="person-preview">（填完上面，点左边的按钮）</pre>
+      <div class="hint">这段就是她回你消息时真正读到的开头。</div>
+    </div>
+  </section>
+
+  <!-- ============ 试玩 ============ -->
+  <section id="tab-play" class="tab">
+    <div class="col">
+      <h3>试玩台 · 不经过 QQ</h3>
+      <div class="hint" style="margin-bottom:10px">用「角色」页当前编辑的人设（未保存也生效）试一句话。</div>
+      <label class="f">以谁的身份说话</label>
+      <select id="play-person">
+        <option value="">陌生人（没有人物档案）</option>
+      </select>
+      <label class="f" style="margin-top:12px">你说</label>
+      <textarea id="play-input" rows="3" placeholder="随便说一句，比如：今天好累啊"></textarea>
+      <div class="sub">
+        <button class="btn primary" id="btn-play">发送</button>
+        <span class="hint" id="play-meta" style="align-self:center;margin-top:0"></span>
+      </div>
+      <div id="play-out" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ============ 记录 ============ -->
+  <section id="tab-logs" class="tab">
+    <div class="grid2">
+      <div class="col">
+        <h3>会话</h3>
+        <div class="sessions" id="sessions"></div>
+      </div>
+      <div class="col">
+        <h3>消息 <button class="btn" id="btn-clear-session" style="float:right;font-size:11px;padding:3px 11px;margin-top:-3px">清空</button></h3>
+        <div id="transcript" class="hint">选左边一个会话。</div>
+        <h3 style="margin-top:20px">运行日志</h3>
+        <div id="log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section id="tab-config" class="tab">
+    <div class="col">
+      <h3>模型</h3>
+      <div class="row2">
+        <div>
+          <label class="f">provider</label>
+          <select id="c-provider">
+            <option value="mock">mock（不花钱，只回测试句子）</option>
+            <option value="openai">openai 兼容（DeepSeek 等）</option>
+          </select>
+        </div>
+        <div>
+          <label class="f">模型名</label>
+          <input type="text" id="c-model" placeholder="deepseek-chat">
+        </div>
+      </div>
+      <label class="f">API 地址</label>
+      <input type="text" id="c-baseUrl" placeholder="https://api.deepseek.com">
+      <label class="f">API Key</label>
+      <input type="password" id="c-apiKey" placeholder="" autocomplete="new-password">
+      <div class="hint" id="c-key-hint">保存在本地 config.json 里，不会发到别的地方。已保存的 Key 不会回显，留空表示不改动。</div>
+
+      <h3 style="margin-top:24px">视觉（她把图片看成什么）</h3>
+      <div class="row2">
+        <div>
+          <label class="f">provider</label>
+          <select id="v-provider">
+            <option value="none">关闭（图片只标注类型）</option>
+            <option value="openai">openai 兼容（qwen-vl / glm-4v / gpt-4o 等）</option>
+          </select>
+        </div>
+        <div>
+          <label class="f">模型名</label>
+          <input type="text" id="v-model" placeholder="qwen-vl-max">
+        </div>
+      </div>
+      <label class="f">API 地址</label>
+      <input type="text" id="v-baseUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+      <label class="f">API Key</label>
+      <input type="password" id="v-apiKey" placeholder="" autocomplete="new-password">
+      <div class="hint" id="v-key-hint">留空表示不改动已保存的 Key。没配 Key 时，图片只标注类型。</div>
+      <div class="row2">
+        <div>
+          <label class="f">每轮最多识别几张</label>
+          <input type="number" id="v-maxImages" min="1" max="4" value="2">
+        </div>
+        <div>
+          <label class="f">超时（秒）</label>
+          <input type="number" id="v-timeout" min="3" max="60" value="15">
+        </div>
+      </div>
+      <div class="hint">带文字摘要的表情包不会重复识别；同一张图按内容缓存，第二次不花钱。</div>
+
+      <h3 style="margin-top:24px">回复节奏（打字感）</h3>
+      <div class="row2">
+        <div>
+          <label class="f">最短等待（秒）</label>
+          <input type="number" id="c-delay-min" step="0.1" min="0" value="1.2">
+        </div>
+        <div>
+          <label class="f">最长等待（秒）</label>
+          <input type="number" id="c-delay-max" step="0.1" min="0" value="2">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label class="f">每字加时（毫秒）</label>
+          <input type="number" id="c-delay-perchar" step="1" min="0" value="12">
+        </div>
+        <div>
+          <label class="f">上限（秒）</label>
+          <input type="number" id="c-delay-cap" step="0.5" min="0" value="6">
+        </div>
+      </div>
+      <div class="hint">模型算完后会先按住这么久再发；等待期间你要是有新消息，这条旧的直接作废。填 0 就是立即发。</div>
+
+      <h3 style="margin-top:24px">权限</h3>
+      <label class="f">主人的 QQ 号（指令鉴权用）</label>
+      <input type="text" id="c-ownerQQ" placeholder="123456789">
+      <label class="f">额外允许的 QQ 号（逗号分隔）</label>
+      <input type="text" id="c-allowPrivate" placeholder="123456, 789012">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <input type="checkbox" id="c-replyToUnknown" style="width:auto">
+        <span>不认识的号也回（默认只回主人和白名单）</span>
+      </label>
+
+      <h3 style="margin-top:24px">主动搭话总开关</h3>
+      <label style="display:flex;gap:8px;align-items:center">
+        <input type="checkbox" id="c-proactive" style="width:auto">
+        <span>开启定时检查（角色里还要单独开）</span>
+      </label>
+      <div class="row2" style="margin-top:8px">
+        <div>
+          <label class="f">检查间隔（分钟）</label>
+          <input type="number" id="c-tick" min="1" value="5">
+        </div>
+        <div>
+          <label class="f">每次检查触发概率</label>
+          <input type="number" id="c-prob" step="0.05" min="0" max="1" value="0.35">
+        </div>
+      </div>
+
+      <div class="sub" style="margin-top:22px">
+        <button class="btn primary" id="btn-save-config">保存设置</button>
+      </div>
+      <div class="hint" id="config-hint"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const state = { chars: [], activeId: '', draft: null, people: [], personDraft: null, sessionId: '' };
+let previewTimer = null;
+
+function escapeHtml(text) {
+  return String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { 'content-type': 'application/json' },
+    ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+/* ---------- 标签页 ---------- */
+for (const btn of document.querySelectorAll('nav.tabs button')) {
+  btn.onclick = () => {
+    for (const b of document.querySelectorAll('nav.tabs button')) b.classList.toggle('active', b === btn);
+    for (const s of document.querySelectorAll('.tab')) s.classList.toggle('active', s.id === 'tab-' + btn.dataset.tab);
+    if (btn.dataset.tab === 'logs') loadSessions();
+    if (btn.dataset.tab === 'people') loadPeople();
+  };
+}
+
+/* ================= 角色 ================= */
+const blankCharacter = () => ({
+  id: '', name: '', aliases: [], shortcut: '', peerDefault: '', avatar: '', enabled: true,
+  greeting: '', persona: '',
+  style: { maxSentences: 2, emoji: 'sparse', taboos: [] },
+  relations: [], examples: [],
+  proactive: { enabled: false, windowStart: '10:00', windowEnd: '22:00', perDay: 2, minIdleMinutes: 90, topics: [] },
+  params: { temperature: 1.1, maxTokens: 600 }
+});
+
+function renderCharList() {
+  const box = $('#char-list');
+  box.innerHTML = '';
+  for (const ch of state.chars) {
+    const el = document.createElement('div');
+    el.className = 'char-item' + (state.draft && ch.id === state.draft.id ? ' active' : '');
+    el.innerHTML = `<span class="dot"></span><span>${escapeHtml(ch.name)}</span>` +
+      (ch.id === state.activeId ? '<span class="tag">当前</span>' : '');
+    el.onclick = () => selectChar(ch.id);
+    box.appendChild(el);
+  }
+  if (!state.chars.length) box.innerHTML = '<div class="empty">还没有角色，点上面新建。</div>';
+}
+
+function rows(container, list, template) {
+  container.innerHTML = '';
+  list.forEach((item, index) => {
+    const el = document.createElement('div');
+    el.className = 'listrow';
+    el.innerHTML = template(item, index) + '<button class="btn x">×</button>';
+    el.querySelector('.x').onclick = () => { list.splice(index, 1); renderRows(); schedulePreview(); };
+    container.appendChild(el);
+    for (const input of el.querySelectorAll('[data-k]')) {
+      input.oninput = () => { item[input.dataset.k] = input.value; schedulePreview(); };
+    }
+  });
+}
+
+function renderRows() {
+  const d = state.draft;
+  if (!d) return;
+  rows($('#rows-relations'), d.relations,
+    (r) => `<input type="text" data-k="target" placeholder="名字" style="flex:0 0 110px" value="${escapeHtml(r.target)}">
+            <input type="text" data-k="attitude" placeholder="什么态度" value="${escapeHtml(r.attitude)}">`);
+  rows($('#rows-examples'), d.examples,
+    (e) => `<input type="text" data-k="user" placeholder="对方说" style="flex:0 0 42%" value="${escapeHtml(e.user)}">
+            <input type="text" data-k="assistant" placeholder="她答" value="${escapeHtml(e.assistant)}">`);
+  for (const btn of document.querySelectorAll('[data-add]')) {
+    btn.onclick = () => {
+      if (btn.dataset.add === 'relations') d.relations.push({ target: '', attitude: '' });
+      if (btn.dataset.add === 'examples') d.examples.push({ user: '', assistant: '' });
+      renderRows();
+    };
+  }
+}
+
+function fillForm() {
+  const d = state.draft;
+  if (!d) return;
+  $('#f-name').value = d.name || '';
+  $('#f-shortcut').value = d.shortcut || '';
+  $('#f-aliases').value = (d.aliases || []).join(', ');
+  $('#f-greeting').value = d.greeting || '';
+  $('#f-persona').value = d.persona || '';
+  $('#f-peerDefault').value = d.peerDefault || '';
+  $('#f-maxSentences').value = d.style.maxSentences ?? 2;
+  $('#f-emoji').value = d.style.emoji || 'sparse';
+  $('#f-taboos').value = (d.style.taboos || []).join('\n');
+  $('#f-proactive-enabled').checked = !!d.proactive.enabled;
+  $('#f-windowStart').value = d.proactive.windowStart || '10:00';
+  $('#f-windowEnd').value = d.proactive.windowEnd || '22:00';
+  $('#f-perDay').value = d.proactive.perDay ?? 2;
+  $('#f-minIdleMinutes').value = d.proactive.minIdleMinutes ?? 90;
+  $('#f-topics').value = (d.proactive.topics || []).join('\n');
+  $('#f-temperature').value = d.params?.temperature ?? 1.1;
+  $('#form-hint').textContent = d.id ? `id: ${d.id}` : '还没保存，保存后才有 id';
+  renderRows();
+}
+
+function collectForm() {
+  const d = state.draft;
+  d.name = $('#f-name').value.trim();
+  d.shortcut = $('#f-shortcut').value.trim().replace(/^!/, '');
+  d.aliases = $('#f-aliases').value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+  d.greeting = $('#f-greeting').value;
+  d.persona = $('#f-persona').value;
+  d.peerDefault = $('#f-peerDefault').value;
+  d.style.maxSentences = Number($('#f-maxSentences').value) || 2;
+  d.style.emoji = $('#f-emoji').value;
+  d.style.taboos = $('#f-taboos').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  d.proactive.enabled = $('#f-proactive-enabled').checked;
+  d.proactive.windowStart = $('#f-windowStart').value || '10:00';
+  d.proactive.windowEnd = $('#f-windowEnd').value || '22:00';
+  d.proactive.perDay = Number($('#f-perDay').value) || 0;
+  d.proactive.minIdleMinutes = Number($('#f-minIdleMinutes').value) || 90;
+  d.proactive.topics = $('#f-topics').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  d.params.temperature = Number($('#f-temperature').value) || 1.1;
+  return d;
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(refreshPreview, 350);
+}
+
+async function refreshPreview() {
+  if (!state.draft) return;
+  collectForm();
+  try {
+    const { system } = await api('/api/preview', { method: 'POST', body: { character: state.draft } });
+    $('#preview').textContent = system;
+  } catch (error) {
+    $('#preview').textContent = '拼装失败：' + error.message;
+  }
+}
+
+for (const id of ['f-name', 'f-shortcut', 'f-aliases', 'f-greeting', 'f-persona', 'f-peerDefault', 'f-maxSentences',
+  'f-emoji', 'f-taboos', 'f-proactive-enabled', 'f-windowStart', 'f-windowEnd', 'f-perDay', 'f-minIdleMinutes',
+  'f-topics', 'f-temperature']) {
+  document.addEventListener('input', (e) => { if (e.target.id === id) schedulePreview(); });
+}
+
+async function loadChars(keep) {
+  const data = await api('/api/characters');
+  state.chars = data.characters;
+  state.activeId = data.activeCharacterId;
+  renderCharList();
+  if (!keep) {
+    const first = state.chars.find((c) => c.id === state.activeId) || state.chars[0];
+    if (first) selectChar(first.id);
+  }
+}
+
+function selectChar(id) {
+  const ch = state.chars.find((c) => c.id === id);
+  if (!ch) return;
+  state.draft = JSON.parse(JSON.stringify(ch));
+  fillForm();
+  renderCharList();
+  refreshPreview();
+}
+
+$('#btn-new').onclick = () => {
+  state.draft = blankCharacter();
+  fillForm();
+  renderCharList();
+  $('#preview').textContent = '（新角色还没保存）';
+  $('#f-name').focus();
+};
+
+$('#btn-save').onclick = async () => {
+  try {
+    const draft = collectForm();
+    if (!draft.name) return toast('至少给个名字');
+    const exists = state.chars.some((c) => c.id === draft.id);
+    const data = exists
+      ? await api('/api/characters/' + encodeURIComponent(draft.id), { method: 'PUT', body: { character: draft } })
+      : await api('/api/characters', { method: 'POST', body: { character: draft } });
+    toast('已保存');
+    await loadChars(true);
+    selectChar(data.character.id);
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+$('#btn-activate').onclick = async () => {
+  const draft = collectForm();
+  if (!draft.id) return toast('先保存');
+  await api('/api/characters/' + encodeURIComponent(draft.id) + '/activate', { method: 'POST', body: {} });
+  toast('设为当前角色');
+  await loadChars(true);
+  selectChar(draft.id);
+};
+
+$('#btn-delete').onclick = async () => {
+  if (!state.draft?.id) return;
+  if (!confirm('删掉「' + state.draft.name + '」？')) return;
+  await api('/api/characters/' + encodeURIComponent(state.draft.id), { method: 'DELETE' });
+  state.draft = null;
+  await loadChars();
+  toast('删了');
+};
+
+/* ================= 人物 ================= */
+const blankPerson = () => ({ qq: '', name: '', identity: '', attitude: '', note: '' });
+
+function renderPeopleList() {
+  const box = $('#people-list');
+  box.innerHTML = '';
+  for (const p of state.people) {
+    const el = document.createElement('div');
+    el.className = 'people-item' + (state.personDraft && p.qq === state.personDraft.qq ? ' active' : '');
+    el.innerHTML = `${escapeHtml(p.name || '（没写称呼）')}<span class="qq">${escapeHtml(p.qq)}</span>`;
+    el.onclick = () => selectPerson(p.qq);
+    box.appendChild(el);
+  }
+  if (!state.people.length) box.innerHTML = '<div class="empty">还没有人物。先把你自己的 QQ 号建一条。</div>';
+}
+
+function fillPersonForm() {
+  const p = state.personDraft ?? blankPerson();
+  $('#p-qq').value = p.qq || '';
+  $('#p-name').value = p.name || '';
+  $('#p-identity').value = p.identity || '';
+  $('#p-attitude').value = p.attitude || '';
+  $('#p-note').value = p.note || '';
+  $('#person-hint').textContent = p.qq ? `QQ ${p.qq}` : '还没保存';
+}
+
+function collectPerson() {
+  return {
+    qq: $('#p-qq').value.replace(/\D/g, ''),
+    name: $('#p-name').value.trim(),
+    identity: $('#p-identity').value,
+    attitude: $('#p-attitude').value,
+    note: $('#p-note').value.trim()
+  };
+}
+
+async function loadPeople() {
+  try {
+    const data = await api('/api/people');
+    state.people = data.people;
+    renderPeopleList();
+    // 试玩台的身份选择：默认选第一个档案（通常就是主人自己）
+    const select = $('#play-person');
+    const previous = select.value;
+    select.innerHTML =
+      '<option value="">陌生人（没有人物档案）</option>' +
+      state.people
+        .map((p) => `<option value="${p.qq}">${escapeHtml(p.name || p.qq)}（${p.qq}）</option>`)
+        .join('');
+    select.value = state.people.some((p) => p.qq === previous) ? previous : state.people[0]?.qq ?? '';
+    if (!state.personDraft && state.people.length) selectPerson(state.people[0].qq);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+function selectPerson(qq) {
+  const p = state.people.find((x) => x.qq === qq);
+  if (!p) return;
+  state.personDraft = { ...p };
+  fillPersonForm();
+  renderPeopleList();
+}
+
+$('#btn-new-person').onclick = () => {
+  state.personDraft = blankPerson();
+  fillPersonForm();
+  renderPeopleList();
+  $('#p-qq').focus();
+};
+
+$('#btn-save-person').onclick = async () => {
+  try {
+    const person = collectPerson();
+    if (!person.qq) return toast('QQ 号不能空');
+    const exists = state.people.some((p) => p.qq === person.qq);
+    const data = exists
+      ? await api('/api/people/' + encodeURIComponent(person.qq), { method: 'PUT', body: { person } })
+      : await api('/api/people', { method: 'POST', body: { person } });
+    state.personDraft = data.person;
+    await loadPeople();
+    selectPerson(data.person.qq);
+    toast('已保存');
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+$('#btn-delete-person').onclick = async () => {
+  const qq = state.personDraft?.qq;
+  if (!qq) return;
+  if (!confirm('删掉这个人的档案？')) return;
+  await api('/api/people/' + encodeURIComponent(qq), { method: 'DELETE' });
+  state.personDraft = null;
+  await loadPeople();
+  toast('删了');
+};
+
+$('#btn-apply-person').onclick = async () => {
+  const person = collectPerson();
+  if (!person.qq) return toast('先填 QQ 号');
+  const active = state.chars.find((c) => c.id === state.activeId) || state.chars[0];
+  if (!active) return toast('还没有角色');
+  try {
+    const { system } = await api('/api/preview', { method: 'POST', body: { character: active, person } });
+    $('#person-preview').textContent = system;
+  } catch (error) {
+    $('#person-preview').textContent = '失败：' + error.message;
+  }
+};
+
+document.addEventListener('input', (e) => {
+  if (['p-qq', 'p-name', 'p-identity', 'p-attitude', 'p-note'].includes(e.target.id)) {
+    // 只是本地编辑，点保存才落盘
+  }
+});
+
+/* ================= 试玩 ================= */
+$('#btn-play').onclick = async () => {
+  if (!state.draft) return toast('先选角色');
+  const text = $('#play-input').value.trim();
+  if (!text) return;
+  const btn = $('#btn-play');
+  btn.disabled = true;
+  $('#play-meta').textContent = '想…';
+  const qq = $('#play-person').value;
+  const person = qq ? state.people.find((p) => p.qq === qq) : null;
+  try {
+    const data = await api('/api/playground', {
+      method: 'POST',
+      body: { character: collectForm(), text, person }
+    });
+    const label = person ? person.name || person.qq : '陌生人';
+    const box = document.createElement('div');
+    box.innerHTML = `<div class="msg user"><div class="meta">${escapeHtml(label)}</div>${escapeHtml(text)}</div>
+      <div class="msg assistant"><div class="meta">${escapeHtml(state.draft.name)}</div>${escapeHtml(data.reply)}</div>`;
+    $('#play-out').appendChild(box);
+    $('#play-meta').textContent = `${data.ms}ms`;
+    $('#play-input').value = '';
+  } catch (error) {
+    $('#play-meta').textContent = error.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+/* ================= 会话 ================= */
+async function loadSessions() {
+  const data = await api('/api/sessions');
+  const box = $('#sessions');
+  box.innerHTML = '';
+  if (!data.sessions.length) box.innerHTML = '<div class="empty">还没有人跟她说过话。</div>';
+  for (const s of data.sessions) {
+    const el = document.createElement('div');
+    el.className = 'sess' + (s.userId === state.sessionId ? ' active' : '');
+    el.innerHTML = `<span>${escapeHtml(s.nickname || s.userId)}</span><span class="n">${s.messages} 条</span>`;
+    el.onclick = () => loadTranscript(s.userId);
+    box.appendChild(el);
+  }
+}
+
+async function loadTranscript(userId) {
+  state.sessionId = userId;
+  await loadSessions();
+  const { session } = await api('/api/sessions/' + encodeURIComponent(userId));
+  const box = $('#transcript');
+  box.className = '';
+  box.innerHTML = session.history.map((m) =>
+    `<div class="msg ${m.role === 'user' ? 'user' : 'assistant'}"><div class="meta">${m.role === 'user' ? '对方' : '她'}</div>${escapeHtml(m.content)}</div>`
+  ).join('') || '<div class="hint">空会话。</div>';
+}
+
+$('#btn-clear-session').onclick = async () => {
+  if (!state.sessionId) return toast('先选一个会话');
+  if (!confirm('清空这个会话的历史？')) return;
+  await api('/api/sessions/' + encodeURIComponent(state.sessionId), { method: 'DELETE' });
+  await loadTranscript(state.sessionId);
+  toast('清空了');
+};
+
+/* ================= 设置 ================= */
+async function loadConfig() {
+  const { config } = await api('/api/config');
+  $('#c-provider').value = config.llm.provider;
+  $('#c-model').value = config.llm.model;
+  $('#c-baseUrl').value = config.llm.baseUrl;
+  $('#c-apiKey').value = '';
+  $('#c-key-hint').textContent = config.llm.hasApiKey
+    ? '已保存 Key（不会回显）。留空表示不改动，填新的才会覆盖。'
+    : '还没设置 Key。保存后只存在本地 config.json。';
+  $('#c-ownerQQ').value = config.access.ownerQQ || '';
+  $('#c-allowPrivate').value = (config.access.allowPrivate || []).join(', ');
+  $('#c-replyToUnknown').checked = !!config.access.replyToUnknown;
+  $('#c-proactive').checked = !!config.proactive.enabled;
+  $('#c-tick').value = Math.round((config.proactive.tickMs || 300000) / 60000);
+  $('#c-prob').value = config.proactive.probability;
+  $('#v-provider').value = config.vision.provider;
+  $('#v-baseUrl').value = config.vision.baseUrl;
+  $('#v-model').value = config.vision.model;
+  $('#v-apiKey').value = '';
+  $('#v-key-hint').textContent = config.vision.hasApiKey
+    ? '已保存视觉 Key（不会回显）。留空表示不改动。'
+    : '留空表示不改动。没配 Key 时，图片只标注类型。';
+  $('#v-maxImages').value = config.vision.maxImages ?? 2;
+  $('#v-timeout').value = Math.round((config.vision.timeoutMs || 15000) / 1000);
+  $('#c-delay-min').value = ((config.chat?.replyDelayMinMs ?? 1200) / 1000).toFixed(1);
+  $('#c-delay-max').value = ((config.chat?.replyDelayMaxMs ?? 2000) / 1000).toFixed(1);
+  $('#c-delay-perchar').value = config.chat?.replyMsPerChar ?? 12;
+  $('#c-delay-cap').value = ((config.chat?.replyDelayCapMs ?? 6000) / 1000).toFixed(1);
+}
+
+$('#btn-save-config').onclick = async () => {
+  try {
+    await api('/api/config', {
+      method: 'PUT',
+      body: {
+        config: {
+          llm: {
+            provider: $('#c-provider').value,
+            model: $('#c-model').value.trim(),
+            baseUrl: $('#c-baseUrl').value.trim(),
+            apiKey: $('#c-apiKey').value.trim()
+          },
+          access: {
+            ownerQQ: $('#c-ownerQQ').value.trim(),
+            allowPrivate: $('#c-allowPrivate').value.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+            replyToUnknown: $('#c-replyToUnknown').checked
+          },
+          proactive: {
+            enabled: $('#c-proactive').checked,
+            tickMs: (Number($('#c-tick').value) || 5) * 60000,
+            probability: Number($('#c-prob').value) || 0.35
+          },
+          vision: {
+            provider: $('#v-provider').value,
+            baseUrl: $('#v-baseUrl').value.trim(),
+            model: $('#v-model').value.trim(),
+            apiKey: $('#v-apiKey').value.trim(),
+            maxImages: Number($('#v-maxImages').value) || 2,
+            timeoutMs: (Number($('#v-timeout').value) || 15) * 1000
+          },
+          chat: {
+            replyDelayMinMs: Math.round((Number($('#c-delay-min').value) || 0) * 1000),
+            replyDelayMaxMs: Math.round((Number($('#c-delay-max').value) || 0) * 1000),
+            replyMsPerChar: Number($('#c-delay-perchar').value) || 0,
+            replyDelayCapMs: Math.round((Number($('#c-delay-cap').value) || 0) * 1000)
+          }
+        }
+      }
+    });
+    toast('设置已保存');
+    const visionProvider = $('#v-provider').value;
+    if (visionProvider === 'openai' && (!$('#v-baseUrl').value.trim() || !$('#v-model').value.trim())) {
+      toast('视觉开着，但地址或模型名是空的，图片还是认不出来');
+    }
+    await loadConfig();
+    loadState();
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
+/* ================= 状态 ================= */
+async function loadState() {
+  const s = await api('/api/state');
+  const conn = $('#chip-conn');
+  conn.className = 'chip ' + (s.connected ? 'on' : 'off');
+  conn.innerHTML = '连接 <b>' + (s.connected ? '正常' : '断开') + '</b>';
+  conn.title = s.lastError || '';
+  $('#chip-account').innerHTML = '账号 <b>' + (s.selfId || (s.account ? s.account.uin : '—')) + '</b>';
+  const current = state.chars.find((c) => c.id === s.activeCharacterId);
+  $('#chip-char').innerHTML = '角色 <b>' + escapeHtml(current ? current.name : '无') + '</b>';
+  const btn = $('#btn-takeover');
+  btn.textContent = s.takeover ? '● 接管中' : '○ 观察中';
+  btn.className = 'btn' + (s.takeover ? ' primary' : '');
+}
+
+$('#btn-takeover').onclick = async () => {
+  const s = await api('/api/state');
+  const next = !s.takeover;
+  if (next && !confirm('接管后，这个号就由本程序回消息。\n如果 qq-bridge 也开着，会双回。\n确定？')) return;
+  await api('/api/takeover', { method: 'POST', body: { active: next } });
+  toast(next ? '已接管' : '已放开，只观察');
+  loadState();
+};
+
+/* ================= SSE ================= */
+const logBox = $('#log');
+const es = new EventSource('/api/events');
+es.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  if (data.type === 'log') {
+    const line = document.createElement('div');
+    const time = new Date(data.at).toLocaleTimeString('zh-CN', { hour12: false });
+    line.innerHTML = `<span class="t">${time}</span>${escapeHtml(data.text)}`;
+    logBox.appendChild(line);
+    while (logBox.children.length > 200) logBox.firstChild.remove();
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  if (data.type === 'status' || data.type === 'takeover') loadState();
+  if (data.type === 'characters') loadChars(true);
+  if (data.type === 'people') loadPeople();
+};
+
+/* ================= 启动 ================= */
+(async () => {
+  await loadChars();
+  await loadConfig();
+  await loadPeople();
+  await loadState();
+  await loadSessions();
+  setInterval(loadState, 5000);
+})();
+</script>
+</body>
+</html>
