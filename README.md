@@ -120,6 +120,33 @@ node --test test/smoke.test.mjs        # 纯函数
 node --test test/integration.test.mjs  # 假 OneBot 端到端（不需要网关）
 ```
 
+## 常见问题
+
+**她不理我**
+1. 后台右上角显示「断开」→ 网关（SnowLuma）没启动，或没登录 QQ
+2. 显示「观察中」→ 只观察不回复，点一下切「接管中」
+3. 你的 QQ 号不在白名单 → 设置页填 `ownerQQ`，或把 `replyToUnknown` 打开
+
+**图片看不出来**
+1. 设置页的视觉区块，`provider` / `API 地址` / `模型名` 三项必须都填，缺一项就不会启用
+2. QQ 经常把图片段的 `summary` 填成「图片」两个字，程序已按废话处理；如果你看到 `[图片]` 原样进上下文，说明视觉调用失败了，看运行日志里的 `[vision] 识别失败（域名）：原因`
+3. 图床链接有时效，过期会 403
+
+**回复太快/太慢**
+设置页「回复节奏」：`最短/最长等待` 是基础停顿，`每字加时` 让长回答显得在打字，`上限` 兜底。全填 0 恢复立即发送。
+
+**`git push` 连不上 GitHub，但浏览器能打开**
+先看 hosts 里有没有把 github 域名指到 `127.0.0.1` 的条目（`C:\Windows\System32\drivers\etc\hosts`）——某些加速器（如 Steam++ / Watt Toolkit 的「GitHub 加速」）会这么干，并由它在本地 443 端口做中转。
+症状是：浏览器正常（走了安全 DNS），命令行解析到 127.0.0.1；`github.com` 可能还能通，但 `api.github.com` 的 TLS 握手失败。
+判断方法：
+
+```bash
+curl -sI https://github.com                                   # 通不通
+curl -sI --resolve api.github.com:443:140.82.112.6 https://api.github.com   # 换真实 IP 再试
+```
+
+第二条通、第一条不通，就是 DNS 被改写了。处理：关掉加速器的 GitHub 加速，或临时注释 hosts 里的相关行（记得备份）。
+
 ## 声明
 
 同人创作，仅供学习和个人娱乐，与官方及版权方无关联。角色与作品权利归各自版权方所有。
