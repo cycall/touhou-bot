@@ -8,10 +8,11 @@ import { splitReply } from '../src/chat/text.mjs';
 import { trimHistory, appendMessage } from '../src/chat/history.mjs';
 import { normalizeMessage, privatePokeText, isUsefulSummary } from '../src/message/normalize.mjs';
 import { buildSystemPrompt, buildMessages } from '../src/chat/prompt.mjs';
-import { parseCommand } from '../src/message/commands.mjs';
+import { parseCommand, runCommand } from '../src/message/commands.mjs';
 import { UserQueue } from '../src/chat/queue.mjs';
 import { normalizeCharacter, newSession, Store } from '../src/store.mjs';
 import { inWindow, minutesOf, startScheduler } from '../src/proactive/scheduler.mjs';
+import { startQzone } from '../src/qzone/publisher.mjs';
 import { isPrivateHost, applyDescriptions } from '../src/vision/index.mjs';
 import { computeReplyDelay, paceReply } from '../src/chat/pacing.mjs';
 
@@ -132,6 +133,35 @@ test('UserQueue：reset 之后旧任务自己放弃', async () => {
   queue.reset('c');
   await running;
   assert.equal(wrote, false);
+});
+
+test('UserQueue：新消息进来时，正在生成的那条作废', async () => {
+  const queue = new UserQueue();
+  const events = [];
+  const first = queue.run('u', async (task) => {
+    await sleep(60);
+    events.push('第一条 isCurrent=' + task.isCurrent());
+  });
+  await sleep(15);
+  queue.touch('u'); // 用户又发了一条
+  await first;
+  assert.deepEqual(events, ['第一条 isCurrent=false']);
+});
+
+test('UserQueue：连发三条只保留最后一条的回复', async () => {
+  const queue = new UserQueue();
+  const replied = [];
+  for (let i = 1; i <= 3; i += 1) {
+    queue.run('u', async (task) => {
+      await sleep(80);
+      if (!task.isCurrent()) return;
+      replied.push(i);
+    });
+    await sleep(5);
+    if (i < 3) queue.touch('u');
+  }
+  await sleep(400);
+  assert.deepEqual(replied, [3]);
 });
 
 test('normalizeCharacter：空输入也能得到一个合法角色', () => {
@@ -365,4 +395,171 @@ test('paceReply：没人打断就等满再发', async () => {
   assert.equal(result.sent, true);
   const waited = Date.now() - started;
   assert.ok(waited >= 300, `至少等 300ms，实际 ${waited}ms`);
+});
+
+// ---- 快捷词指令 ----
+test('指令：!lm 这类快捷词能切角色', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'touhou-shortcut-'));
+  const store = new Store(path.join(dir, 'db.json'));
+  store.upsertCharacter({ name: '博丽灵梦', aliases: ['灵梦'], shortcut: 'lm' });
+  store.upsertCharacter({ name: '十六夜咲夜', aliases: ['咲夜'], shortcut: 'sy' });
+  const session = newSession('1');
+  let replied = '';
+  await runCommand(
+    { name: 'sy', args: '' },
+    {
+      store,
+      session,
+      userId: '1',
+      isOwner: false,
+      reply: async (text) => { replied = text; },
+      queueReset: () => {},
+      getBot: () => null
+    }
+  );
+  assert.equal(store.character(session.characterId).name, '十六夜咲夜');
+  assert.match(replied, /现在是十六夜咲夜/);
+
+  await runCommand(
+    { name: 'nope', args: '' },
+    { store, session, userId: '1', isOwner: false, reply: async (t) => { replied = t; }, queueReset: () => {}, getBot: () => null }
+  );
+  assert.match(replied, /没有这个指令/);
+  store.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// ---- 主动搭话写历史 ----
+test('主动搭话说的话要进历史', async () => {
+  const sent = [];
+  const session = {
+    userId: '1', nickname: '小明', history: [],
+    lastUserAt: Date.now() - 3 * 60 * 60 * 1000, lastBotAt: 0, lastProactiveAt: 0, lastPokeAt: 0,
+    awaitingReply: false, dayKey: '', dayCount: 0, pokeCount: 0
+  };
+  const character = normalizeCharacter({
+    name: '博丽灵梦',
+    proactive: { enabled: true, windowStart: '00:00', windowEnd: '23:59', perDay: 2, minIdleMinutes: 60, topics: ['吐槽香火钱'] }
+  });
+  const ctx = {
+    cfg: { proactive: { enabled: true, probability: 1 } },
+    store: {
+      data: { takeover: true },
+      listSessions: () => [session],
+      character: () => character,
+      activeCharacter: () => character,
+      person: () => null,
+      save: () => {}
+    },
+    log: () => {},
+    promptApi: { buildProactiveMessages: () => [{ role: 'system', content: 'x' }] },
+    queue: { run: (id, fn) => fn({ signal: null, isCurrent: () => true }) },
+    llm: { chat: async () => '今天一个人都没有。' },
+    paceReply: async () => ({ sent: true, waited: 0, total: 0 }),
+    sendText: async (userId, text) => sent.push([userId, text])
+  };
+  await startScheduler(ctx).tick();
+  assert.equal(sent.length, 1);
+  assert.equal(session.history.length, 1, '主动说的话要写回历史');
+  assert.equal(session.history[0].role, 'assistant');
+  assert.equal(session.history[0].content, '今天一个人都没有。');
+});
+
+// ---- 戳一戳 ----
+function pokeCtx(session, character, extra = {}) {
+  const calls = [];
+  const ctx = {
+    cfg: {
+      proactive: {
+        enabled: true,
+        probability: 0,
+        poke: { enabled: true, maxPerDay: 3, minGapMinutes: 0, minIdleMinutes: 0, probability: 1 }
+      }
+    },
+    store: {
+      data: { takeover: true },
+      listSessions: () => [session],
+      character: () => character,
+      activeCharacter: () => character,
+      person: () => null,
+      save: () => {}
+    },
+    log: () => {},
+    promptApi: { buildProactiveMessages: () => [] },
+    queue: { run: (id, fn) => fn({ signal: null, isCurrent: () => true }) },
+    llm: { chat: async () => '不该走到这里' },
+    paceReply: async () => ({ sent: true, waited: 0, total: 0 }),
+    sendText: async () => { calls.push(['sendText']); },
+    getBot: () => ({ status: { connected: true }, call: async (action, params) => { calls.push([action, params]); } })
+  };
+  return { ctx: { ...ctx, ...extra }, calls };
+}
+
+test('戳一戳：她说过话你没回，就会戳一下，并写进历史', async () => {
+  const session = {
+    userId: '2384067175', history: [],
+    lastUserAt: Date.now() - 60 * 60 * 1000,
+    lastBotAt: Date.now() - 40 * 60 * 1000,
+    lastProactiveAt: Date.now() - 40 * 60 * 1000,
+    lastPokeAt: 0,
+    awaitingReply: true,
+    dayKey: '', dayCount: 0, pokeCount: 0
+  };
+  const character = normalizeCharacter({
+    name: '博丽灵梦',
+    proactive: { enabled: true, windowStart: '00:00', windowEnd: '23:59', perDay: 2, minIdleMinutes: 60 }
+  });
+  const { ctx, calls } = pokeCtx(session, character);
+  await startScheduler(ctx).tick();
+  assert.equal(calls[0]?.[0], 'send_poke');
+  assert.equal(calls[0][1].user_id, 2384067175);
+  assert.equal(session.pokeCount, 1);
+  assert.equal(session.history.at(-1).content, '[戳一戳]');
+  assert.equal(calls.filter((c) => c[0] === 'sendText').length, 0, '戳一下就不该再说一句');
+});
+
+test('戳一戳：一天到上限就不戳了', async () => {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const session = {
+    userId: '1', history: [],
+    lastUserAt: Date.now() - 60 * 60 * 1000, lastBotAt: 0, lastProactiveAt: Date.now() - 40 * 60 * 1000,
+    lastPokeAt: 0, awaitingReply: true, dayKey: today, dayCount: 0, pokeCount: 3
+  };
+  const character = normalizeCharacter({
+    name: 'A',
+    proactive: { enabled: true, windowStart: '00:00', windowEnd: '23:59', perDay: 2, minIdleMinutes: 60 }
+  });
+  const { ctx, calls } = pokeCtx(session, character);
+  await startScheduler(ctx).tick();
+  assert.equal(calls.length, 0);
+});
+
+// ---- 说说 ----
+test('说说：按角色口吻写一条，带上可见范围，落库计数', async () => {
+  const calls = [];
+  const character = normalizeCharacter({ name: '十六夜咲夜', persona: '红魔馆的女仆长。' });
+  const store = {
+    data: { takeover: true, qzone: { dayKey: '', count: 0, lastAt: 0, lastTid: '', lastContent: '' } },
+    activeCharacter: () => character,
+    save: () => {}
+  };
+  const ctx = {
+    cfg: { qzone: { enabled: true, perDay: 1, windowStart: '00:00', windowEnd: '23:59', ugcRight: 64, probability: 1 } },
+    store,
+    log: () => {},
+    llm: { chat: async ({ messages }) => { calls.push(['llm', messages[0].content]); return '今天红茶煮得刚好。'; } },
+    getBot: () => ({ status: { connected: true }, call: async (action, params) => { calls.push([action, params]); return { tid: 'T1' }; } })
+  };
+  const qzone = startQzone(ctx);
+  const result = await qzone.tick();
+  assert.equal(result.content, '今天红茶煮得刚好。');
+  const send = calls.find((c) => c[0] === 'send_qzone_msg');
+  assert.ok(send, '应该调用 send_qzone_msg');
+  assert.equal(send[1].content, '今天红茶煮得刚好。');
+  assert.equal(send[1].ugc_right, 64);
+  assert.equal(store.data.qzone.count, 1);
+  const prompt = calls.find((c) => c[0] === 'llm')[1];
+  assert.match(prompt, /十六夜咲夜/);
+  assert.match(prompt, /说说/);
 });

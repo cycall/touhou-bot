@@ -69,6 +69,7 @@ function redactConfig(cfg) {
       replyToUnknown: cfg.access.replyToUnknown
     },
     proactive: { ...cfg.proactive },
+    qzone: { ...cfg.qzone },
     vision: {
       provider: cfg.vision?.provider ?? 'none',
       baseUrl: cfg.vision?.baseUrl ?? '',
@@ -371,6 +372,29 @@ export function startWeb(ctx) {
             tickMs: num(incoming.proactive.tickMs, cfg.proactive.tickMs),
             probability: num(incoming.proactive.probability, cfg.proactive.probability)
           });
+          if (incoming.proactive.poke) {
+            const p = incoming.proactive.poke;
+            cfg.proactive.poke = {
+              ...cfg.proactive.poke,
+              enabled: p.enabled === true,
+              maxPerDay: num(p.maxPerDay, cfg.proactive.poke?.maxPerDay ?? 3),
+              minGapMinutes: num(p.minGapMinutes, cfg.proactive.poke?.minGapMinutes ?? 120),
+              minIdleMinutes: num(p.minIdleMinutes, cfg.proactive.poke?.minIdleMinutes ?? 90),
+              probability: num(p.probability, cfg.proactive.poke?.probability ?? 0.5)
+            };
+          }
+        }
+        if (incoming.qzone) {
+          const q = incoming.qzone;
+          Object.assign(cfg.qzone, {
+            enabled: q.enabled === true,
+            perDay: num(q.perDay, cfg.qzone.perDay),
+            windowStart: String(q.windowStart ?? cfg.qzone.windowStart),
+            windowEnd: String(q.windowEnd ?? cfg.qzone.windowEnd),
+            ugcRight: num(q.ugcRight, cfg.qzone.ugcRight),
+            imageDir: String(q.imageDir ?? cfg.qzone.imageDir),
+            probability: num(q.probability, cfg.qzone.probability)
+          });
         }
         if (incoming.vision) {
           const oldKey = cfg.vision.apiKey;
@@ -387,6 +411,23 @@ export function startWeb(ctx) {
         ctx.applyConfig?.();
         ctx.broadcast({ type: 'config' });
         return sendJSON(res, 200, { config: redactConfig(cfg) });
+      }
+
+      // --- 说说 ---
+      if (resource === 'qzone' && method === 'GET') {
+        return sendJSON(res, 200, {
+          state: store.data.qzone,
+          config: { ...cfg.qzone }
+        });
+      }
+
+      if (resource === 'qzone' && method === 'POST' && second === 'publish') {
+        try {
+          const result = await ctx.qzone.publish({ force: true });
+          return sendJSON(res, 200, result);
+        } catch (error) {
+          return sendJSON(res, 500, { error: error.message });
+        }
       }
 
       // --- 接管开关 ---

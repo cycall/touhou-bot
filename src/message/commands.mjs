@@ -10,6 +10,7 @@ const HELP = [
   '!role  看看有哪些角色，带编号',
   '!1 !2 …  按编号直接切换（最快）',
   '!role <名字/快捷词>  按名字切换',
+  '!<快捷词>  直接切换，比如 !lm !sy',
   '!reset  清空你和她的对话记忆',
   '!status  看看现在是谁在值班',
   '!help  这张表',
@@ -90,7 +91,11 @@ export async function runCommand(cmd, ctx) {
       return reply(store.data.takeover ? '接管开了，我会回消息。' : '放开了，我只看着。');
     }
 
-    default:
+    default: {
+      // 快捷词：角色卡里设的 !lm / !sy 之类，落到这里再查一次
+      const target = store.findCharacter(cmd.name);
+      if (target) return switchTo(target, ctx);
       return reply(`没有这个指令：!${cmd.name}\n发 !help 看看。`);
+    }
   }
 }

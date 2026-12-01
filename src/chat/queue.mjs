@@ -1,8 +1,8 @@
 // 每用户串行队列：同一用户的回复按顺序生成、按顺序发；用户之间互不阻塞。
 //
-// 两个计数器解决"用户连发消息时旧回复不该再出现"：
-//   gen  —— reset（清空历史 / 换角色）时 +1，旧任务整体作废
-//   active —— 新消息进来时 +1，后台任务（比如主动搭话）发现活动就放弃
+// 两个计数器：
+//   gen      —— reset（清空历史 / 换角色）时 +1，旧任务整体作废
+//   activity —— 用户发来新消息时 +1 并打断进行中的任务，旧回复不再发送
 export class UserQueue {
   constructor() {
     this.users = new Map();
@@ -11,14 +11,12 @@ export class UserQueue {
   #entry(userId) {
     const key = String(userId);
     if (!this.users.has(key)) {
-      this.users.set(key, { gen: 0, tail: Promise.resolve(), controllers: new Set() });
+      this.users.set(key, { gen: 0, activity: 0, tail: Promise.resolve(), controllers: new Set() });
     }
     return this.users.get(key);
   }
 
-  reset(userId) {
-    const entry = this.#entry(userId);
-    entry.gen += 1;
+  #abortAll(entry) {
     for (const controller of entry.controllers) {
       try {
         controller.abort();
@@ -26,7 +24,26 @@ export class UserQueue {
         /* ignore */
       }
     }
+  }
+
+  reset(userId) {
+    const entry = this.#entry(userId);
+    entry.gen += 1;
+    this.#abortAll(entry);
     entry.tail = Promise.resolve();
+  }
+
+  // 新消息到达：进行中的回复立刻作废（连发三句只回最后一条）
+  touch(userId) {
+    const entry = this.#entry(userId);
+    entry.activity += 1;
+    this.#abortAll(entry);
+    return entry;
+  }
+
+  // 主动任务（主动搭话 / 戳一戳）用：只要用户有过新消息就放弃
+  hasNewActivity(userId, activity) {
+    return this.#entry(userId).activity !== activity;
   }
 
   get pending() {
@@ -36,11 +53,14 @@ export class UserQueue {
   run(userId, fn) {
     const entry = this.#entry(userId);
     const gen = entry.gen;
+    const activity = entry.activity;
     const controller = new AbortController();
     entry.controllers.add(controller);
     const ctx = {
       signal: controller.signal,
-      isCurrent: () => !controller.signal.aborted && entry.gen === gen
+      activity,
+      isCurrent: () =>
+        !controller.signal.aborted && entry.gen === gen && entry.activity === activity
     };
     const task = entry.tail.then(() => (ctx.isCurrent() ? fn(ctx) : null));
     entry.tail = task.catch(() => {});

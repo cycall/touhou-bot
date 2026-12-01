@@ -15,6 +15,7 @@ import { paceReply } from './chat/pacing.mjs';
 import { createLLM } from './llm/index.mjs';
 import { createVision, applyDescriptions } from './vision/index.mjs';
 import { startScheduler } from './proactive/scheduler.mjs';
+import { startQzone } from './qzone/publisher.mjs';
 import { startWeb } from './web/server.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -108,6 +109,9 @@ async function handleMessage(event) {
   session.lastUserAt = Date.now();
   session.awaitingReply = false;
   store.save();
+
+  // 新消息一到，正在生成的那条旧回复立刻作废（连发只回最后一句）
+  ctx.queue.touch(userId);
 
   const command = parseCommand(text);
   if (command) {
@@ -249,6 +253,8 @@ async function connect() {
 }
 
 const scheduler = startScheduler(ctx);
+const qzone = startQzone(ctx);
+ctx.qzone = qzone;
 
 // 单实例：后台端口被占用，说明已经有一份在跑。两个实例会各自回一遍消息。
 const portBusy = await new Promise((resolve) => {
@@ -267,12 +273,14 @@ ctx.web = web;
 
 await connect();
 scheduler.start();
+qzone.start();
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 function shutdown() {
   ctx.log('[exit] 正在退出');
   scheduler.stop();
+  qzone.stop();
   ctx.bot?.stop();
   web.close();
   store.close();

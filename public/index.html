@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -501,6 +501,58 @@
         </div>
       </div>
 
+      <h3 style="margin-top:24px">主动戳一戳</h3>
+      <label style="display:flex;gap:8px;align-items:center">
+        <input type="checkbox" id="c-poke" style="width:auto">
+        <span>你安静太久、或者她说过话你没回时，戳你一下</span>
+      </label>
+      <div class="row3" style="margin-top:8px">
+        <div>
+          <label class="f">每天最多</label>
+          <input type="number" id="c-poke-max" min="0" max="20" value="3">
+        </div>
+        <div>
+          <label class="f">两次间隔（分钟）</label>
+          <input type="number" id="c-poke-gap" min="10" value="120">
+        </div>
+        <div>
+          <label class="f">触发概率</label>
+          <input type="number" id="c-poke-prob" step="0.05" min="0" max="1" value="0.5">
+        </div>
+      </div>
+
+      <h3 style="margin-top:24px">空间说说</h3>
+      <label style="display:flex;gap:8px;align-items:center">
+        <input type="checkbox" id="c-qzone" style="width:auto">
+        <span>每天让她自己在 QQ 空间发一条</span>
+      </label>
+      <div class="row3" style="margin-top:8px">
+        <div>
+          <label class="f">每天几条</label>
+          <input type="number" id="c-qzone-perday" min="0" max="5" value="1">
+        </div>
+        <div>
+          <label class="f">从</label>
+          <input type="time" id="c-qzone-start" value="10:00">
+        </div>
+        <div>
+          <label class="f">到</label>
+          <input type="time" id="c-qzone-end" value="22:00">
+        </div>
+      </div>
+      <label class="f">可见范围</label>
+      <select id="c-qzone-right">
+        <option value="1">所有人可见</option>
+        <option value="4">好友可见</option>
+        <option value="64">仅自己可见</option>
+      </select>
+      <label class="f">配图目录（可选，留空就不配图）</label>
+      <input type="text" id="c-qzone-imagedir" placeholder="C:\Users\me\Pictures\qzone">
+      <div class="sub" style="margin-top:10px">
+        <button class="btn" id="btn-qzone-now">立即发一条试试</button>
+        <span class="hint" id="qzone-hint" style="align-self:center;margin:0"></span>
+      </div>
+
       <div class="sub" style="margin-top:22px">
         <button class="btn primary" id="btn-save-config">保存设置</button>
       </div>
@@ -942,6 +994,18 @@ async function loadConfig() {
   $('#c-delay-max').value = ((config.chat?.replyDelayMaxMs ?? 2000) / 1000).toFixed(1);
   $('#c-delay-perchar').value = config.chat?.replyMsPerChar ?? 12;
   $('#c-delay-cap').value = ((config.chat?.replyDelayCapMs ?? 6000) / 1000).toFixed(1);
+  const poke = config.proactive?.poke ?? {};
+  $('#c-poke').checked = poke.enabled === true;
+  $('#c-poke-max').value = poke.maxPerDay ?? 3;
+  $('#c-poke-gap').value = poke.minGapMinutes ?? 120;
+  $('#c-poke-prob').value = poke.probability ?? 0.5;
+  const qzone = config.qzone ?? {};
+  $('#c-qzone').checked = qzone.enabled === true;
+  $('#c-qzone-perday').value = qzone.perDay ?? 1;
+  $('#c-qzone-start').value = qzone.windowStart ?? '10:00';
+  $('#c-qzone-end').value = qzone.windowEnd ?? '22:00';
+  $('#c-qzone-right').value = String(qzone.ugcRight ?? 1);
+  $('#c-qzone-imagedir').value = qzone.imageDir ?? '';
 }
 
 $('#btn-save-config').onclick = async () => {
@@ -964,7 +1028,22 @@ $('#btn-save-config').onclick = async () => {
           proactive: {
             enabled: $('#c-proactive').checked,
             tickMs: (Number($('#c-tick').value) || 5) * 60000,
-            probability: Number($('#c-prob').value) || 0.35
+            probability: Number($('#c-prob').value) || 0.35,
+            poke: {
+              enabled: $('#c-poke').checked,
+              maxPerDay: Number($('#c-poke-max').value) || 3,
+              minGapMinutes: Number($('#c-poke-gap').value) || 120,
+              minIdleMinutes: 90,
+              probability: Number($('#c-poke-prob').value) || 0.5
+            }
+          },
+          qzone: {
+            enabled: $('#c-qzone').checked,
+            perDay: Number($('#c-qzone-perday').value) || 1,
+            windowStart: $('#c-qzone-start').value || '10:00',
+            windowEnd: $('#c-qzone-end').value || '22:00',
+            ugcRight: Number($('#c-qzone-right').value) || 1,
+            imageDir: $('#c-qzone-imagedir').value.trim()
           },
           vision: {
             provider: $('#v-provider').value,
@@ -992,6 +1071,20 @@ $('#btn-save-config').onclick = async () => {
     loadState();
   } catch (error) {
     toast(error.message);
+  }
+};
+
+$('#btn-qzone-now').onclick = async () => {
+  const btn = $('#btn-qzone-now');
+  btn.disabled = true;
+  $('#qzone-hint').textContent = '正在写…';
+  try {
+    const r = await api('/api/qzone/publish', { method: 'POST', body: {} });
+    $('#qzone-hint').textContent = `发出去了${r.tid ? ` tid=${r.tid}` : ''}：${r.content.slice(0, 30)}`;
+  } catch (error) {
+    $('#qzone-hint').textContent = '失败：' + error.message;
+  } finally {
+    btn.disabled = false;
   }
 };
 

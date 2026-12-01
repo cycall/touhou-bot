@@ -363,5 +363,21 @@ test('端到端：连上 → 处理指令 → 处理聊天 → 发出消息', as
   assert.match(imageTurn.content, /^看这个\[图片：一只白猫站在窗台上\]$/);
   await waitFor(() => fake.sent.length > beforeImage, { label: '识别后仍然回话' });
 
+  // 11. 连发三条，只回一条（旧的两条在打字停顿期间被作废）
+  const beforeBurst = fake.sent.length;
+  for (const text of ['在吗', '我跟你说个事', '算了没事']) {
+    fake.push({
+      post_type: 'message',
+      message_type: 'private',
+      user_id: USER_ID,
+      sender: { nickname: '小明' },
+      message: [{ type: 'text', data: { text } }]
+    });
+    await sleep(120);
+  }
+  await waitFor(() => fake.sent.length > beforeBurst, { label: '连发后的回复' });
+  await sleep(2600);
+  assert.equal(fake.sent.length, beforeBurst + 1, '连发三条只该回一条');
+
   assert.ok(output.includes('[boot]'), '启动日志正常');
 });

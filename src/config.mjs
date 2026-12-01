@@ -36,7 +36,28 @@ export const DEFAULTS = {
     replyDelayCapMs: 6000
   },
   access: { ownerQQ: 0, allowPrivate: [], replyToUnknown: false },
-  proactive: { enabled: false, tickMs: 300000, probability: 0.35 },
+  proactive: {
+    enabled: false,
+    tickMs: 300000,
+    probability: 0.35,
+    poke: {
+      enabled: false,
+      maxPerDay: 3,
+      minGapMinutes: 120,
+      minIdleMinutes: 90,
+      probability: 0.5
+    }
+  },
+  qzone: {
+    enabled: false,
+    perDay: 1,
+    windowStart: '10:00',
+    windowEnd: '22:00',
+    ugcRight: 1,
+    imageDir: '',
+    tickMs: 600000,
+    probability: 0.15
+  },
   vision: {
     provider: 'none',
     baseUrl: '',

@@ -7,7 +7,8 @@ const EMPTY = {
   activeCharacterId: '',
   takeover: false,
   sessions: {},
-  people: {}
+  people: {},
+  qzone: { dayKey: '', count: 0, lastAt: 0, lastTid: '', lastContent: '' }
 };
 
 function normalizeDb(raw) {
@@ -15,6 +16,7 @@ function normalizeDb(raw) {
   if (!Array.isArray(db.characters)) db.characters = [];
   if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
   if (!db.people || typeof db.people !== 'object' || Array.isArray(db.people)) db.people = {};
+  if (!db.qzone || typeof db.qzone !== 'object') db.qzone = { ...EMPTY.qzone };
   if (typeof db.takeover !== 'boolean') db.takeover = false;
   return db;
 }
@@ -28,9 +30,11 @@ export function newSession(userId) {
     lastUserAt: 0,
     lastBotAt: 0,
     lastProactiveAt: 0,
+    lastPokeAt: 0,
     awaitingReply: false,
     dayKey: '',
-    dayCount: 0
+    dayCount: 0,
+    pokeCount: 0
   };
 }
 

@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "touhou-bot",
   "version": "0.1.0",
   "private": true,
@@ -9,6 +9,6 @@
   },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test test/"
+    "test": "node --test"
   }
 }
